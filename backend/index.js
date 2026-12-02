@@ -15,34 +15,34 @@ const allowedOrigins = [
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
-const corsOptions = {
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error("Not allowed by CORS"));
-    }
-  },
-  credentials: true,
-};
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  }),
+);
 
-app.use(cors(corsOptions));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
 app.get("/", (req, res) => {
-  res.send("this is home route !");
+  res.send("Chat Application Backend Running");
 });
 
 app.use("/api/v1/user", userRoute);
 app.use("/api/v1/message", messageRoute);
 
 const startServer = async () => {
-  await connectDB();
-  server.listen(PORT, () => {
-    console.log(`Server is listening on ${PORT}`);
-  });
+  try {
+    await connectDB();
+
+    server.listen(PORT, () => {
+      console.log(`Server is listening on ${PORT}`);
+    });
+  } catch (error) {
+    console.log("Server Error:", error);
+  }
 };
 
 startServer();
