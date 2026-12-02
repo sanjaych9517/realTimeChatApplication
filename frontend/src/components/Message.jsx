@@ -40,7 +40,7 @@ const Message = ({ message }) => {
               : "rounded-bl-xs border border-slate-700/60 bg-slate-800 text-slate-100"
           }`}
         >
-          <p className="break-words text-sm leading-relaxed sm:text-[15px]">
+          <p className="wrap-words text-sm leading-relaxed sm:text-[15px]">
             {message?.message}
           </p>
         </div>
