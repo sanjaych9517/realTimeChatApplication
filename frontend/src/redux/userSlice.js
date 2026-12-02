@@ -1,9 +1,17 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+const getInitialAuthUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem("authUser")) || null;
+  } catch {
+    return null;
+  }
+};
+
 const userSlice = createSlice({
   name: "User",
   initialState: {
-    authUser: JSON.parse(localStorage.getItem("authUser")) || null,
+    authUser: getInitialAuthUser(),
     otherUsers: null,
     selectedUser: null,
     onlineUsers: null,

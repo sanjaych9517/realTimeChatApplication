@@ -1,4 +1,3 @@
-
 import { useEffect } from "react";
 import axios from "axios";
 import { useDispatch } from "react-redux";
@@ -6,15 +5,31 @@ import { setOtherUsers } from "../redux/userSlice";
 
 const useGetOtherUsers = () => {
   const dispatch = useDispatch();
-  const apiUrl = import.meta.env.VITE_API_URL;
+  const baseUrl = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_BASE_URL ||
+    ""
+  ).replace(/\/+$/, "");
 
   useEffect(() => {
     const fetchOtherUsers = async () => {
+      if (!baseUrl) {
+        console.log("Get other users error: API base URL is not defined");
+        return;
+      }
+
       try {
-        const res = await axios.get(`${apiUrl}/api/v1/user/`, {
-          withCredentials: true, // Yeh yahan bhi hona chahiye
+        const res = await axios.get(`${baseUrl}/api/v1/user/`, {
+          withCredentials: true,
         });
-        dispatch(setOtherUsers(res.data));
+
+        const usersList = Array.isArray(res.data)
+          ? res.data
+          : Array.isArray(res.data?.users)
+            ? res.data.users
+            : [];
+
+        dispatch(setOtherUsers(usersList));
       } catch (error) {
         console.log(
           "Get other users error:",
@@ -22,8 +37,9 @@ const useGetOtherUsers = () => {
         );
       }
     };
+
     fetchOtherUsers();
-  }, [dispatch, apiUrl]);
+  }, [dispatch, baseUrl]);
 };
 
 export default useGetOtherUsers;

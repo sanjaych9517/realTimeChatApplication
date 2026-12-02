@@ -1,10 +1,8 @@
-
-
 import jwt from "jsonwebtoken";
 
-const isAutenticated = async (req, res, next) => {
+const isAuthenticated = async (req, res, next) => {
   try {
-    const token = req.cookies.token;
+    const token = req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({
@@ -13,10 +11,9 @@ const isAutenticated = async (req, res, next) => {
       });
     }
 
-    // 'await' ki zaroorat nahi hai, jwt.verify synchronous hota hai
     const decode = jwt.verify(token, process.env.JWT_SECRET_KEY);
 
-    if (!decode) {
+    if (!decode?.userId) {
       return res.status(401).json({
         message: "Invalid Token",
         success: false,
@@ -26,7 +23,7 @@ const isAutenticated = async (req, res, next) => {
     req.id = decode.userId;
     next();
   } catch (error) {
-    console.log("Authentication error:", error);
+    console.log("Authentication error:", error.message);
     return res.status(401).json({
       message: "User not authenticated",
       success: false,
@@ -34,4 +31,4 @@ const isAutenticated = async (req, res, next) => {
   }
 };
 
-export default isAutenticated;
+export default isAuthenticated;
