@@ -2,60 +2,72 @@ import React, { useEffect } from "react";
 import Sidebar from "./Sidebar";
 import MessageContainer from "./MessageContainer";
 import { useNavigate, useParams } from "react-router-dom";
-import { useSelector, useDispatch } from "react-redux"; // 👈 useDispatch import karein
-import { setOnlineUsers } from "../redux/userSlice"; // 👈 setOnlineUsers import karein
-import io from "socket.io-client"; // 👈 socket.io-client import karein
+import { useSelector, useDispatch } from "react-redux";
+import { setAuthUser, setSelectedUser } from "../redux/userSlice";
+
+const readSavedUser = () => {
+  try {
+    const raw = localStorage.getItem("authUser");
+    if (!raw || raw === "undefined" || raw === "null") return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+};
 
 const Home = () => {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { authUser } = useSelector((store) => store.user);
-  const dispatch = useDispatch(); // 👈 dispatch initialize karein
-  const apiUrl = import.meta.env.VITE_API_URL; // 👈 backend URL
-console.log(apiUrl)
+  const dispatch = useDispatch();
+  const { authUser, otherUsers, selectedUser } = useSelector(
+    (store) => store.user,
+  );
 
   useEffect(() => {
-    if (!authUser) {
-      navigate("/login");
-    }
-  }, [authUser, navigate]);
+    if (authUser) return;
 
-  // 🔴 SOCKET CONNECTION AUR ONLINE USERS LISTEN KARNE KA LOGIC (Yahi missing tha)
+    const savedUser = readSavedUser();
+    if (savedUser) {
+      dispatch(setAuthUser(savedUser));
+    } else {
+      navigate("/login", { replace: true });
+    }
+  }, [authUser, dispatch, navigate]);
+
   useEffect(() => {
-    if (authUser) {
-      const socket = io(apiUrl, {
-        query: {
-          userId: authUser._id,
-        },
-        withCredentials: true,
-      });
-
-      // Backend se online users ki list sunna
-      socket.on("getOnlinesUsers", (users) => {
-        dispatch(setOnlineUsers(users));
-      });
-
-      // Cleanup on unmount
-      return () => socket.close();
+    if (!id) {
+      dispatch(setSelectedUser(null));
+      return;
     }
-  }, [authUser, apiUrl, dispatch]);
+    if (Array.isArray(otherUsers) && otherUsers.length > 0) {
+      const matched = otherUsers.find((u) => u._id === id);
+      if (matched) {
+        dispatch(setSelectedUser(matched));
+      }
+    }
+  }, [id, otherUsers, dispatch]);
 
-  if (!authUser) {
-    return null;
-  }
+  if (!authUser) return null;
+
+  const isChatOpen = Boolean(id || selectedUser);
 
   return (
-    <div className="h-dvh overflow-hidden bg-slate-950 p-2 sm:p-4 w-full">
-      <div className="mx-auto flex h-full max-w-7xl gap-3 sm:gap-4 relative overflow-hidden">
+    <div className="h-dvh w-full overflow-hidden bg-slate-950 md:p-3 lg:p-4">
+      <div className="mx-auto flex h-full w-full max-w-7xl overflow-hidden bg-slate-900 md:gap-3 md:rounded-2xl md:border md:border-slate-700/60 md:bg-transparent md:shadow-2xl">
         <div
-          className={`w-full sm:w-72 lg:w-80 shrink-0 ${
-            id ? "hidden sm:flex" : "flex"
+          className={`h-full w-full shrink-0 md:w-80 lg:w-96 ${
+            isChatOpen ? "hidden md:flex" : "flex"
           }`}
         >
           <Sidebar />
         </div>
 
-        <div className={`flex-1 h-full ${id ? "flex" : "hidden sm:flex"}`}>
+        <div
+          className={`h-full min-w-0 flex-1 ${
+            isChatOpen ? "flex" : "hidden md:flex"
+          }`}
+        >
           <MessageContainer />
         </div>
       </div>
@@ -64,4 +76,3 @@ console.log(apiUrl)
 };
 
 export default Home;
-    

@@ -1,7 +1,15 @@
 import { User } from "../model/userModel.js";
 import bcryptjs from "bcryptjs";
 import jwt from "jsonwebtoken";
-//  registration ---------------------------------------------------------------------
+
+const isProduction = process.env.NODE_ENV === "production";
+
+const getCookieOptions = () => ({
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+  httpOnly: true,
+  sameSite: isProduction ? "none" : "lax",
+  secure: isProduction,
+});
 
 export const register = async (req, res) => {
   try {
@@ -19,15 +27,15 @@ export const register = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ userName });
-    if (user) {
+    const existingUser = await User.findOne({ userName });
+    if (existingUser) {
       return res.status(400).json({
         message: "Username already exists",
         success: false,
       });
     }
+
     const hashPassword = await bcryptjs.hash(password, 10);
-    //  profile photo
 
     await User.create({
       fullName,
@@ -39,60 +47,53 @@ export const register = async (req, res) => {
           : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0-NtsIcrPIlshQPzorEcktiR-_R98Q2WdADu6QONXhh8oKoaQrPwLCUog&s=10",
       gender,
     });
-    // Send response
+
     return res.status(201).json({
       message: "Account created successfully",
       success: true,
     });
   } catch (error) {
-    console.log(error);
+    console.error("Register error:", error);
     return res.status(500).json({
-      message: error.message,
+      message: error.message || "Internal server error",
       success: false,
     });
   }
 };
 
-// login -----------------------------------------------------
 export const login = async (req, res) => {
   try {
     const { userName, password } = req.body;
     if (!userName || !password) {
       return res.status(400).json({
-        // 201 ki jagah 400 status zyaada behtar hai (Bad Request)
         message: "All fields are required",
         success: false,
       });
     }
+
     const user = await User.findOne({ userName });
     if (!user) {
       return res.status(400).json({
         message: "Incorrect userName or password",
-        success: false, // Yahan 'ststus' ko 'success' kar diya hai
+        success: false,
       });
     }
+
     const isPasswordMatch = await bcryptjs.compare(password, user.password);
     if (!isPasswordMatch) {
       return res.status(400).json({
         message: "Incorrect userName or password",
-        success: false, // Yahan bhi 'ststus' ko 'success' kar diya hai
+        success: false,
       });
     }
-    const tokenData = {
-      userId: user._id,
-    };
-    const token = await jwt.sign(tokenData, process.env.JWT_SECRET_KEY, {
+
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET_KEY, {
       expiresIn: "7d",
     });
 
     return res
       .status(200)
-      .cookie("token", token, {
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-        httpOnly: true,
-        sameSite: "none",
-        secure: true,
-      })
+      .cookie("token", token, getCookieOptions())
       .json({
         message: "Login successful",
         success: true,
@@ -104,8 +105,7 @@ export const login = async (req, res) => {
         },
       });
   } catch (error) {
-    console.log(error);
-    // Catch block mein response bhejna zaroori hai
+    console.error("Login error:", error);
     return res.status(500).json({
       message: "Internal server error",
       success: false,
@@ -113,26 +113,41 @@ export const login = async (req, res) => {
   }
 };
 
-// logout --------------------------------------------------
-
 export const logout = (req, res) => {
   try {
-    return res.status(200).cookie("token", "", { maxAge: 0 }).json({
-      message: "logout succesfully",
-    });
+    return res
+      .status(200)
+      .cookie("token", "", {
+        maxAge: 0,
+        httpOnly: true,
+        sameSite: isProduction ? "none" : "lax",
+        secure: isProduction,
+      })
+      .json({
+        message: "Logout successfully",
+        success: true,
+      });
   } catch (error) {
-    console.log(error);
+    console.error("Logout error:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      success: false,
+    });
   }
 };
-// other users -------------------------------------------------------
+
 export const getOtherUsers = async (req, res) => {
   try {
-    const loogeddInUserId = req.id;
+    const loggedInUserId = req.id;
     const otherUsers = await User.find({
-      _id: { $ne: loogeddInUserId },
+      _id: { $ne: loggedInUserId },
     }).select("-password");
     return res.status(200).json(otherUsers);
   } catch (error) {
-    console.log(error);
+    console.error("Get other users error:", error);
+    return res.status(500).json({
+      message: "Failed to fetch users",
+      success: false,
+    });
   }
 };

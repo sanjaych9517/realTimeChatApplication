@@ -1,59 +1,75 @@
 import "./App.css";
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import {
+  createBrowserRouter,
+  Navigate,
+  RouterProvider,
+} from "react-router-dom";
 import Signup from "./components/Signup";
 import Login from "./components/Login";
 import Home from "./components/Home";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import io from "socket.io-client";
 import { setSocket } from "./redux/socketSlice";
 import { setOnlineUsers } from "./redux/userSlice";
 
-const router = createBrowserRouter([
-  {
-    path: "/home",
-    element: <Home />,
-  },
-  {
-    path: "/home/:id",
-    element: <Home />,
-  },
-  {
-    path: "/signup",
-    element: <Signup />,
-  },
-  {
-    path: "/login",
-    element: <Login />,
-  },
-]);
-
 function App() {
   const { authUser } = useSelector((store) => store.user);
-  const { socket } = useSelector((store) => store.socket);
   const dispatch = useDispatch();
+
+  const router = createBrowserRouter([
+    {
+      path: "/",
+      element: authUser ? <Home /> : <Navigate to="/login" replace />,
+    },
+    {
+      path: "/home",
+      element: authUser ? <Home /> : <Navigate to="/login" replace />,
+    },
+    {
+      path: "/home/:id",
+      element: authUser ? <Home /> : <Navigate to="/login" replace />,
+    },
+    {
+      path: "/signup",
+      element: authUser ? <Navigate to="/" replace /> : <Signup />,
+    },
+    {
+      path: "/login",
+      element: authUser ? <Navigate to="/" replace /> : <Login />,
+    },
+    {
+      path: "*",
+      element: <Navigate to={authUser ? "/" : "/login"} replace />,
+    },
+  ]);
+
   useEffect(() => {
-    if (authUser) {
-      const socketConnection = io("http://localhost:8080", {
-        query: {
-          userId: authUser._id,
-        },
-      });
-      dispatch(setSocket(socketConnection));
-      socketConnection.on("getOnlinesUsers", (onlineUsers) => {
-        dispatch(setOnlineUsers(onlineUsers));
-      });
-      return () => socket.close();
-    } else {
-      if (socket) {
-        socket.close();
-        dispatch(setSocket(null));
-      }
+    if (!authUser?._id) {
+      dispatch(setSocket(null));
+      return;
     }
-  }, [authUser]);
+
+    const socketUrl = import.meta.env.VITE_API_URL || "http://localhost:8080";
+    const socketConnection = io(socketUrl, {
+      query: { userId: authUser._id },
+      withCredentials: true,
+    });
+
+    dispatch(setSocket(socketConnection));
+
+    socketConnection.on("getOnlinesUsers", (onlineUsers) => {
+      dispatch(setOnlineUsers(onlineUsers));
+    });
+
+    return () => {
+      socketConnection.close();
+      dispatch(setSocket(null));
+    };
+  }, [authUser, dispatch]);
 
   return (
-    <div className="bg-[url('https://media.istockphoto.com/id/587795072/vector/abstract-background-sunset-silhouette-mountain-scenery.jpg?s=612x612&w=0&k=20&c=4vu9hnrDyePWiE22QRkgVtJKz1xVdb0Z1W04_kJq5hw=')] bg-cover bg-center min-h-screen p-4 h-screen flex justify-center items-center font-serif">
+    <div className="bg-[url('/background-image.avif')] bg-cover bg-center h-dvh w-full overflow-hidden flex justify-center items-center sm:p-2 md:p-4 font-sans">
       <RouterProvider router={router} />
     </div>
   );

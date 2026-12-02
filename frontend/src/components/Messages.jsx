@@ -2,76 +2,67 @@ import React, { useEffect, useRef } from "react";
 import Message from "./Message";
 import useGetMessages from "../hooks/useGetMessages";
 import { useDispatch, useSelector } from "react-redux";
-import { setMessages } from "../redux/messageSlice"; // 👈 Import setMessages
+import { addMessage } from "../redux/messageSlice";
 
 const Messages = () => {
-  const { selectedUser } = useSelector((store) => store.user);
   useGetMessages();
+  const { selectedUser } = useSelector((store) => store.user);
   const { messages } = useSelector((store) => store.message);
-  const { socket } = useSelector((store) => store.socket); // 👈 Redux se socket nikal lein
+  const { socket } = useSelector((store) => store.socket);
   const dispatch = useDispatch();
   const messagesEndRef = useRef(null);
 
-  // 🎧 Real-time message listener using Socket.io
   useEffect(() => {
-    if (socket) {
-      socket.on("newMessage", (newMessage) => {
-        dispatch(setMessages([...messages, newMessage]));
-      });
+    if (!socket) return;
 
-      return () => {
-        socket.off("newMessage");
-      };
-    }
-  }, [socket, messages, dispatch]);
+    const handleNewMessage = (newMessage) => {
+      // Sirf active chat se jude messages turant append karein
+      if (
+        !selectedUser?._id ||
+        newMessage?.senderId === selectedUser._id ||
+        newMessage?.receiverId === selectedUser._id
+      ) {
+        dispatch(addMessage(newMessage));
+      }
+    };
+
+    socket.on("newMessage", handleNewMessage);
+    return () => {
+      socket.off("newMessage", handleNewMessage);
+    };
+  }, [socket, selectedUser?._id, dispatch]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
-  }, [messages?.length]);
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages?.length, selectedUser?._id]);
 
-  if (!Array.isArray(messages)) {
-    return null;
-  }
+  const list = Array.isArray(messages) ? messages : [];
 
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col
-        overflow-y-auto overflow-x-hidden
-        overscroll-contain px-3 py-4
-        sm:px-5 sm:py-5 lg:px-6
-        scrollbar-thin
-        [scrollbar-color:#334155_transparent]"
-    >
-      {/* Date Separator */}
-      <div className="my-3 flex items-center justify-center">
-        <span
-          className="rounded-full border border-slate-700/60
-          bg-slate-800/80 px-4 py-1.5 text-xs
-          font-medium text-slate-400"
-        >
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 sm:px-5 sm:py-4 scrollbar-thin [scrollbar-color:#334155_transparent]">
+      <div className="my-2 flex items-center justify-center">
+        <span className="rounded-full border border-slate-700/60 bg-slate-800/80 px-3.5 py-1 text-[11px] font-medium text-slate-400">
           Today
         </span>
       </div>
 
-      {/* Chat Messages */}
-      <div className="flex flex-1 flex-col gap-3 sm:gap-4 justify-center">
-        {messages.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center my-10">
+      <div className="flex flex-1 flex-col gap-2.5 sm:gap-3">
+        {list.length === 0 ? (
+          <div className="my-auto flex flex-col items-center justify-center py-10 text-center">
             <p className="text-sm text-slate-400">
               Send a message to start chatting with{" "}
-              {selectedUser?.fullName || "user"}!!
+              <span className="font-semibold text-slate-200">
+                {selectedUser?.fullName || "user"}
+              </span>
             </p>
           </div>
         ) : (
-          messages.map((message, index) => {
-            return <Message key={message._id || index} message={message} />;
-          })
+          list.map((message, index) => (
+            <Message key={message?._id || index} message={message} />
+          ))
         )}
       </div>
 
-      {/* Auto-scroll target */}
       <div ref={messagesEndRef} />
     </div>
   );
