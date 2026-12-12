@@ -5,6 +5,11 @@ import express from "express";
 const app = express();
 const server = http.createServer(app);
 
+const normalizedClientUrl = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.replace(/\/+$/, "")
+  : "";
+
+
 const allowedOrigins = [
   "http://localhost:5173",
   "https://real-time-chat-application-pi-vert.vercel.app",

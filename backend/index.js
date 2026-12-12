@@ -9,22 +9,39 @@ import { app, server } from "./socket/socket.js";
 
 const PORT = process.env.PORT || 5000;
 
+dotenv.config();
+// DNS configuration
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
+app.set("trust proxy", 1);
+
+const normalizedClientUrl = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.replace(/\/+$/, "")
+  : "";
+
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://real-time-chat-application-pi-vert.vercel.app",
-  process.env.FRONTEND_URL,
+  normalizedClientUrl,
+  "https://insta-clone-steel-tau.vercel.app",
 ].filter(Boolean);
-
-app.use(
-  cors({
-    origin: allowedOrigins,
-    credentials: true,
-  }),
-);
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    const normalizedOrigin = origin ? origin.replace(/\/+$/, "") : "";
+    if (!origin || allowedOrigins.includes(normalizedOrigin)) {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
 
 app.get("/", (req, res) => {
   res.send("Chat Application Backend Running");
