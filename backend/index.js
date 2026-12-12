@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 5000;
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://realtimechatapplication-4dlq.onrender.com",
+  "https://real-time-chat-application-9uoowpr5n-sanjaych9517s-projects.vercel.app/",
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
