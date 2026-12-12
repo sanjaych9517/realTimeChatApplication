@@ -97,6 +97,7 @@ export const login = async (req, res) => {
       .json({
         message: "Login successful",
         success: true,
+        token, // <-- Yeh line add karo
         user: {
           _id: user._id,
           userName: user.userName,
