@@ -6,6 +6,7 @@ import connectDB from "./config/database.js";
 import userRoute from "./routes/userRoute.js";
 import messageRoute from "./routes/messageRoute.js";
 import { app, server } from "./socket/socket.js";
+import "dotenv/config";
 
 const PORT = process.env.PORT || 5000;
 
