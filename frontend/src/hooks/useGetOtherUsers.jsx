@@ -19,8 +19,11 @@ const useGetOtherUsers = () => {
       }
 
       try {
+        const token = localStorage.getItem("token");
+
         const res = await axios.get(`${baseUrl}/api/v1/user/`, {
           withCredentials: true,
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
 
         const usersList = Array.isArray(res.data)

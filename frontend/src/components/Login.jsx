@@ -29,10 +29,13 @@ const Login = () => {
       if (res.data?.success) {
         const loggedInUser = res.data.user || res.data;
 
-        if (loggedInUser) {
-          localStorage.setItem("authUser", JSON.stringify(loggedInUser));
-          dispatch(setAuthUser(loggedInUser));
-        }
+       if (loggedInUser) {
+         localStorage.setItem("authUser", JSON.stringify(loggedInUser));
+         if (res.data?.token) {
+           localStorage.setItem("token", res.data.token);
+         }
+         dispatch(setAuthUser(loggedInUser));
+       }
 
         toast.success(res.data.message || "Login successful!");
         setUser({

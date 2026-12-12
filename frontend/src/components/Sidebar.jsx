@@ -31,6 +31,7 @@ const Sidebar = () => {
         withCredentials: true,
       });
       localStorage.removeItem("authUser");
+      localStorage.removeItem("token");
       setBackupUsers([]);
       dispatch(setAuthUser(null));
       dispatch(setSelectedUser(null));

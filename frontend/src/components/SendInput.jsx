@@ -20,11 +20,15 @@ const SendInput = () => {
 
     setSending(true);
     try {
+      const token = localStorage.getItem("token");
       const res = await axios.post(
         `${apiUrl}/api/v1/message/send/${selectedUser._id}`,
         { message: trimmed },
         {
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           withCredentials: true,
         },
       );
