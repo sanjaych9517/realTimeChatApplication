@@ -7,12 +7,18 @@ import userRoute from "./routes/userRoute.js";
 import messageRoute from "./routes/messageRoute.js";
 import { app, server } from "./socket/socket.js";
 import "dotenv/config";
+import dotenv from "dotenv";
 
-const PORT = process.env.PORT || 5000;
+
+if (process.env.NODE_ENV !== "production") {
+  await import("dotenv/config");
+}
 
 dotenv.config();
 // DNS configuration
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
+const PORT = process.env.PORT || 5000;
 
 app.set("trust proxy", 1);
 
