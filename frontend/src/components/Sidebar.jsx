@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { FaSearch } from "react-icons/fa";
 import { FiLogOut } from "react-icons/fi";
 import OtherUsers from "./OtherUsers";
@@ -14,7 +14,7 @@ import {
 
 const Sidebar = () => {
   const [search, setSearch] = useState("");
-  const [backupUsers, setBackupUsers] = useState([]);
+  const [allUsers, setAllUsers] = useState([]);
 
   const { otherUsers, authUser } = useSelector((store) => store.user);
   const dispatch = useDispatch();
@@ -25,14 +25,34 @@ const Sidebar = () => {
     ""
   ).replace(/\/+$/, "");
 
+  useEffect(() => {
+    if (Array.isArray(otherUsers) && otherUsers.length > 0 && !search.trim()) {
+      setAllUsers(otherUsers);
+    }
+  }, [otherUsers, search]);
+
+  const filterUsers = (queryText, listToSearch) => {
+    const query = queryText.trim().toLowerCase();
+    if (!query) return listToSearch;
+
+    return listToSearch.filter((user) => {
+      const fullName = String(user?.fullName || "").toLowerCase();
+      const userName = String(user?.userName || "").toLowerCase();
+      return fullName.includes(query) || userName.includes(query);
+    });
+  };
+
   const logoutHandler = async () => {
     try {
+      const token = localStorage.getItem("token");
       const res = await axios.get(`${apiUrl}/api/v1/user/logout`, {
         withCredentials: true,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       localStorage.removeItem("authUser");
       localStorage.removeItem("token");
-      setBackupUsers([]);
+      setAllUsers([]);
+      setSearch("");
       dispatch(setAuthUser(null));
       dispatch(setSelectedUser(null));
       dispatch(setOtherUsers(null));
@@ -45,29 +65,20 @@ const Sidebar = () => {
 
   const searchSubmitHandler = (e) => {
     e.preventDefault();
-    const query = search.trim().toLowerCase();
-    const sourceList = backupUsers.length > 0 ? backupUsers : otherUsers || [];
+    const baseList =
+      allUsers.length > 0
+        ? allUsers
+        : Array.isArray(otherUsers)
+          ? otherUsers
+          : [];
+    const query = search.trim();
 
     if (!query) {
-      if (backupUsers.length > 0) {
-        dispatch(setOtherUsers(backupUsers));
-        setBackupUsers([]);
-      }
+      dispatch(setOtherUsers(baseList));
       return;
     }
 
-    if (
-      backupUsers.length === 0 &&
-      Array.isArray(otherUsers) &&
-      otherUsers.length > 0
-    ) {
-      setBackupUsers(otherUsers);
-    }
-
-    const filtered = sourceList.filter((user) =>
-      user?.fullName?.toLowerCase().includes(query),
-    );
-
+    const filtered = filterUsers(query, baseList);
     if (filtered.length > 0) {
       dispatch(setOtherUsers(filtered));
     } else {
@@ -79,10 +90,20 @@ const Sidebar = () => {
     const val = e.target.value;
     setSearch(val);
 
-    if (!val.trim() && backupUsers.length > 0) {
-      dispatch(setOtherUsers(backupUsers));
-      setBackupUsers([]);
+    const baseList =
+      allUsers.length > 0
+        ? allUsers
+        : Array.isArray(otherUsers)
+          ? otherUsers
+          : [];
+
+    if (!val.trim()) {
+      dispatch(setOtherUsers(baseList));
+      return;
     }
+
+    const filtered = filterUsers(val, baseList);
+    dispatch(setOtherUsers(filtered));
   };
 
   if (!authUser) return null;
