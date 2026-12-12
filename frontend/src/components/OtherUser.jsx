@@ -11,7 +11,9 @@ const OtherUser = ({ user }) => {
 
   if (!user?._id) return null;
 
-  const isOnline = Array.isArray(onlineUsers) && onlineUsers.includes(user._id);
+  const isOnline =
+    Array.isArray(onlineUsers) &&
+    onlineUsers.map(String).includes(String(user._id));
   const isSelected = selectedUser?._id === user._id;
 
   const handleUserClick = () => {

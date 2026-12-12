@@ -27,20 +27,26 @@ const io = new Server(server, {
 const userSocketMap = {};
 
 export const getReceiverSocketId = (receiverId) => {
-  return userSocketMap[receiverId];
+  return userSocketMap[String(receiverId)];
 };
 
 io.on("connection", (socket) => {
-  const userId = socket.handshake.query.userId;
-  if (userId !== undefined) {
+  const rawUserId = socket.handshake.query?.userId;
+  const userId =
+    rawUserId && rawUserId !== "undefined" && rawUserId !== "null"
+      ? String(rawUserId)
+      : null;
+
+  if (userId) {
     userSocketMap[userId] = socket.id;
+    io.emit("getOnlinesUsers", Object.keys(userSocketMap));
   }
 
-  io.emit("getOnlinesUsers", Object.keys(userSocketMap));
-
   socket.on("disconnect", () => {
-    delete userSocketMap[userId];
-    io.emit("getOnlinesUsers", Object.keys(userSocketMap));
+    if (userId && userSocketMap[userId] === socket.id) {
+      delete userSocketMap[userId];
+      io.emit("getOnlinesUsers", Object.keys(userSocketMap));
+    }
   });
 });
 

@@ -16,11 +16,20 @@ const Messages = () => {
     if (!socket) return;
 
     const handleNewMessage = (newMessage) => {
-      // Sirf active chat se jude messages turant append karein
+      if (!newMessage) return;
+
+      const senderId = String(
+        newMessage?.senderId?._id || newMessage?.senderId || "",
+      );
+      const receiverId = String(
+        newMessage?.receiverId?._id || newMessage?.receiverId || "",
+      );
+      const activeUserId = String(selectedUser?._id || "");
+
       if (
-        !selectedUser?._id ||
-        newMessage?.senderId === selectedUser._id ||
-        newMessage?.receiverId === selectedUser._id
+        !activeUserId ||
+        senderId === activeUserId ||
+        receiverId === activeUserId
       ) {
         dispatch(addMessage(newMessage));
       }
